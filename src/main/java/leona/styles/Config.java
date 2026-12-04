@@ -20,7 +20,7 @@ public class Config {
     public String image = "";
     public List<String> recent = new ArrayList<>();
     public double dim = 0;
-    public double opacity = 0.7;
+    public double opacity = 0.5;
     /** Eintrag -> Name des Packs */
     public Map<String, String> chosen = new LinkedHashMap<>();
     public Map<String, Map<String, String>> presets = new LinkedHashMap<>();

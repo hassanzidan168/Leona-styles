@@ -116,13 +116,13 @@ public class LeonaScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        g.fill(0, 0, width, height, color(config.background, 1));
         Texture image = background();
         if (image != null) {
             draw(g, image, 0, 0, width, height, image.height());
             g.fill(0, 0, width, height, color("000000", config.dim));
         }
-        g.fill(0, 0, width, height, color(config.background, image == null ? 0 : config.opacity * 0.8));
+        // Deckkraft-Regler: nie ganz durchsichtig und nie ganz deckend
+        g.fill(0, 0, width, height, color(config.background, 0.15 + config.opacity * (image == null ? 0.6 : 0.4)));
     }
 
     @Override
@@ -156,7 +156,7 @@ public class LeonaScreen extends Screen {
     private void button(GuiGraphics g, int x, int y, int w, String text, boolean active, int mx, int my, Runnable action) {
         Hit hit = new Hit(x, y, w, 16, action);
         hits.add(hit);
-        panel(g, x, y, w, 16, active ? color(config.accent, 1) : hit.contains(mx, my) ? 0xE0404050 : 0xC0202028);
+        panel(g, x, y, w, 16, active ? color(config.accent, 0.85) : hit.contains(mx, my) ? 0xB0505060 : 0x90202028);
         g.drawCenteredString(font, font.plainSubstrByWidth(text, w - 4), x + w / 2, y + 4, 0xFFFFFFFF);
     }
 
@@ -234,7 +234,7 @@ public class LeonaScreen extends Screen {
             Hit hit = new Hit(7, ey, 24, 24, () -> select(e));
             hits.add(hit);
             boolean active = e == entry && !presets;
-            panel(g, 7, ey, 24, 24, active ? color(config.accent, 1) : hit.contains(mx, my) ? 0xE0404050 : 0xC0202028);
+            panel(g, 7, ey, 24, 24, active ? color(config.accent, 1) : hit.contains(mx, my) ? 0xB0505060 : 0x90202028);
             if (active) g.fill(2, ey + 2, 4, ey + 22, color(config.accent, 1));
             drawItem(g, icon(e), 11, ey + 4, 1);
             if (hit.contains(mx, my)) {
@@ -254,8 +254,9 @@ public class LeonaScreen extends Screen {
         g.drawString(font, entry.name().toUpperCase(Locale.ROOT) + "  " + (cards.size() - 1) + " Styles", 40, top + 4, 0xFFFFFFFF);
 
         int gridTop = top + 20;
-        int cardW = 74, cardH = 88;
-        int columns = Math.max(1, (width - 46) / (cardW + 6));
+        int columns = Math.max(2, Math.min(5, (width - 46) / 70));
+        int cardW = (width - 46) / columns - 6;
+        int cardH = cardW + 24;
         int maxScroll = Math.max(0, ((cards.size() + columns - 1) / columns) * (cardH + 6) - (height - 34 - gridTop));
         scroll = Math.max(0, Math.min(scroll, maxScroll));
 
@@ -266,22 +267,22 @@ public class LeonaScreen extends Screen {
             if (cy + cardH < gridTop || cy > height - 32) continue;
             String pack = cards.get(i);
             boolean selected = Objects.equals(config.chosen.get(entry.name()), pack);
-            panel(g, cx, cy, cardW, cardH, selected ? color(config.accent, 1) : 0xE0202028);
-            panel(g, cx + 8, cy + 6, cardW - 16, 58, 0xFF0E0E12);
+            panel(g, cx, cy, cardW, cardH, selected ? color(config.accent, 0.85) : 0x90202028);
+            panel(g, cx + 6, cy + 6, cardW - 12, cardW - 12, 0x900E0E12);
             Texture t = pack == null ? null : preview(pack);
             if (t != null) {
                 // Animationen (z. B. Feuer) liegen als Bilderstreifen untereinander
                 boolean animated = t.height() > t.width() && t.height() % t.width() == 0;
                 int frame = animated ? t.width() : t.height();
                 int v = animated ? (int) ((System.currentTimeMillis() / 100) % (t.height() / frame)) * frame : 0;
-                g.blit(RenderPipelines.GUI_TEXTURED, t.id(), cx + 13, cy + 11, 0, v, 48, 48,
+                g.blit(RenderPipelines.GUI_TEXTURED, t.id(), cx + cardW / 4, cy + cardW / 4, 0, v, cardW / 2, cardW / 2,
                         t.width(), frame, t.width(), t.height());
             } else {
-                drawItem(g, icon(entry), cx + 21, cy + 19, 2);
+                drawItem(g, icon(entry), cx + cardW / 4, cy + cardW / 4, cardW / 32f);
             }
             String label = pack == null ? "Default" : pack.replaceAll("(?i)\\.zip$", "");
-            g.drawCenteredString(font, font.plainSubstrByWidth(label, cardW - 4), cx + cardW / 2, cy + 68, 0xFFFFFFFF);
-            g.drawCenteredString(font, selected ? "Selected" : "Click to use", cx + cardW / 2, cy + 78,
+            g.drawCenteredString(font, font.plainSubstrByWidth(label, cardW - 4), cx + cardW / 2, cy + cardW - 1, 0xFFFFFFFF);
+            g.drawCenteredString(font, selected ? "Selected" : "Click to use", cx + cardW / 2, cy + cardW + 11,
                     selected ? 0xFF55FF88 : 0xFF888899);
             int hy = Math.max(cy, gridTop);
             int hh = Math.min(cy + cardH, height - 32) - hy;
