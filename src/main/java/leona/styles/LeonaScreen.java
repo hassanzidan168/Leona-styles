@@ -9,6 +9,9 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -153,8 +156,52 @@ public class LeonaScreen extends Screen {
     private void button(GuiGraphics g, int x, int y, int w, String text, boolean active, int mx, int my, Runnable action) {
         Hit hit = new Hit(x, y, w, 16, action);
         hits.add(hit);
-        g.fill(x, y, x + w, y + 16, active ? color(config.accent, 1) : hit.contains(mx, my) ? 0xE0404050 : 0xC0202028);
+        panel(g, x, y, w, 16, active ? color(config.accent, 1) : hit.contains(mx, my) ? 0xE0404050 : 0xC0202028);
         g.drawCenteredString(font, font.plainSubstrByWidth(text, w - 4), x + w / 2, y + 4, 0xFFFFFFFF);
+    }
+
+    private static ItemStack icon(Packs.Entry e) {
+        Item item = switch (e.name()) {
+            case "End Crystal (Entity)", "End Crystal (Item)" -> Items.END_CRYSTAL;
+            case "Obsidian" -> Items.OBSIDIAN;
+            case "Ender Pearl" -> Items.ENDER_PEARL;
+            case "Totem" -> Items.TOTEM_OF_UNDYING;
+            case "Respawn Anchor" -> Items.RESPAWN_ANCHOR;
+            case "Glowstone" -> Items.GLOWSTONE;
+            case "Netherite Sword" -> Items.NETHERITE_SWORD;
+            case "Diamond Sword" -> Items.DIAMOND_SWORD;
+            case "Mace" -> Items.MACE;
+            case "Netherite Axe" -> Items.NETHERITE_AXE;
+            case "Bow" -> Items.BOW;
+            case "Crossbow" -> Items.CROSSBOW;
+            case "Trident" -> Items.TRIDENT;
+            case "Netherite Armor" -> Items.NETHERITE_CHESTPLATE;
+            case "Diamond Armor" -> Items.DIAMOND_CHESTPLATE;
+            case "Glint" -> Items.ENCHANTED_BOOK;
+            case "Fire" -> Items.FLINT_AND_STEEL;
+            case "Shield" -> Items.SHIELD;
+            case "Cobweb" -> Items.COBWEB;
+            case "Sounds" -> Items.NOTE_BLOCK;
+            case "Sky" -> Items.ENDER_EYE;
+            default -> Items.CHEST;
+        };
+        return new ItemStack(item);
+    }
+
+    /** Item-Bild, vergroessert um den Faktor scale. */
+    private static void drawItem(GuiGraphics g, ItemStack stack, int x, int y, float scale) {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale, scale);
+        g.renderItem(stack, 0, 0);
+        g.pose().popMatrix();
+    }
+
+    /** Flaeche mit abgerundeten Ecken. */
+    private static void panel(GuiGraphics g, int x, int y, int w, int h, int c) {
+        g.fill(x + 1, y, x + w - 1, y + 1, c);
+        g.fill(x, y + 1, x + w, y + h - 1, c);
+        g.fill(x + 1, y + h - 1, x + w - 1, y + h, c);
     }
 
     private void renderStyles(GuiGraphics g, int mx, int my) {
@@ -176,13 +223,24 @@ public class LeonaScreen extends Screen {
         int top = y + 22;
 
         List<Packs.Entry> entries = tabEntries();
-        int rows = Math.max(1, (height - 70) / 26);
+        int rows = Math.max(1, (height - 68) / 26);
         sidebarScroll = Math.max(0, Math.min(sidebarScroll, entries.size() - rows));
+        g.fill(36, 33, 37, height - 30, 0xFF30303A);
+        String tooltip = null;
+        int tooltipY = 0;
         for (int i = sidebarScroll; i < Math.min(entries.size(), sidebarScroll + rows); i++) {
             Packs.Entry e = entries.get(i);
             int ey = 38 + (i - sidebarScroll) * 26;
-            button(g, 6, ey + 4, 28, e.name().substring(0, 2), e == entry && !presets, mx, my, () -> select(e));
-            if (mx >= 6 && mx < 34 && my >= ey + 4 && my < ey + 20) g.drawString(font, e.name(), 38, ey + 8, 0xFFFFFF55);
+            Hit hit = new Hit(7, ey, 24, 24, () -> select(e));
+            hits.add(hit);
+            boolean active = e == entry && !presets;
+            panel(g, 7, ey, 24, 24, active ? color(config.accent, 1) : hit.contains(mx, my) ? 0xE0404050 : 0xC0202028);
+            if (active) g.fill(2, ey + 2, 4, ey + 22, color(config.accent, 1));
+            drawItem(g, icon(e), 11, ey + 4, 1);
+            if (hit.contains(mx, my)) {
+                tooltip = e.name();
+                tooltipY = ey + 8;
+            }
         }
 
         button(g, width - 62, top, 56, "Presets", presets, mx, my, () -> {
@@ -208,8 +266,8 @@ public class LeonaScreen extends Screen {
             if (cy + cardH < gridTop || cy > height - 32) continue;
             String pack = cards.get(i);
             boolean selected = Objects.equals(config.chosen.get(entry.name()), pack);
-            g.fill(cx, cy, cx + cardW, cy + cardH, selected ? color(config.accent, 1) : 0xD0202028);
-            g.fill(cx + 8, cy + 6, cx + cardW - 8, cy + 64, 0xFF0E0E12);
+            panel(g, cx, cy, cardW, cardH, selected ? color(config.accent, 1) : 0xE0202028);
+            panel(g, cx + 8, cy + 6, cardW - 16, 58, 0xFF0E0E12);
             Texture t = pack == null ? null : preview(pack);
             if (t != null) {
                 // Animationen (z. B. Feuer) liegen als Bilderstreifen untereinander
@@ -218,6 +276,8 @@ public class LeonaScreen extends Screen {
                 int v = animated ? (int) ((System.currentTimeMillis() / 100) % (t.height() / frame)) * frame : 0;
                 g.blit(RenderPipelines.GUI_TEXTURED, t.id(), cx + 13, cy + 11, 0, v, 48, 48,
                         t.width(), frame, t.width(), t.height());
+            } else {
+                drawItem(g, icon(entry), cx + 21, cy + 19, 2);
             }
             String label = pack == null ? "Default" : pack.replaceAll("(?i)\\.zip$", "");
             g.drawCenteredString(font, font.plainSubstrByWidth(label, cardW - 4), cx + cardW / 2, cy + 68, 0xFFFFFFFF);
@@ -232,6 +292,13 @@ public class LeonaScreen extends Screen {
             }));
         }
         g.disableScissor();
+        drawTooltip(g, tooltip, tooltipY);
+    }
+
+    private void drawTooltip(GuiGraphics g, String text, int y) {
+        if (text == null) return;
+        panel(g, 40, y - 4, font.width(text) + 8, 16, 0xFF101014);
+        g.drawString(font, text, 44, y, 0xFFFFFFFF);
     }
 
     private void renderPresets(GuiGraphics g, int mx, int my) {
