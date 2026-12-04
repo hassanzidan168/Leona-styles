@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "leona-styles",
+  "version": "1.0.0",
+  "name": "Leona styles",
+  "description": "Mische deine Texture Packs zu einem. Menü mit /Leona",
+  "environment": "client",
+  "entrypoints": { "client": ["leona.styles.LeonaStyles"] },
+  "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+}
